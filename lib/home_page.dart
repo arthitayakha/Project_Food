@@ -205,11 +205,17 @@ class _MenuListPageState extends State<MenuListPage> {
             ),
           ),
           GestureDetector(
-            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (c) => CartPage(
-              cartItems: cart, 
-              userId: widget.userId,    
-              userName: widget.userName, 
-            ))),            
+            onTap: () async {
+              // แก้ไข: ใช้ await เพื่อรับผลลัพธ์จากหน้า CartPage
+              await Navigator.push(context, MaterialPageRoute(builder: (c) => CartPage(
+                cartItems: cart, 
+                userId: widget.userId,    
+                userName: widget.userName, 
+              )));
+              
+              // หลังจากกลับมาจากหน้า CartPage ให้รีเฟรชหน้า Home (เพื่อให้เลขตะกร้าอัปเดต)
+              setState(() {});
+            },            
             child: Stack(
               alignment: Alignment.center,
               children: [

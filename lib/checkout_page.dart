@@ -4,7 +4,7 @@ import 'dart:convert';
 import 'dart:io'; // สำหรับมือถือ
 import 'package:flutter/foundation.dart' show kIsWeb; // ✅ เพิ่มตัวนี้สำหรับเช็คว่าเป็น Web หรือไม่
 import 'package:image_picker/image_picker.dart';
-import 'history_page.dart';
+
 
 class CheckoutPage extends StatefulWidget {
   final double totalPrice;
@@ -108,7 +108,6 @@ class _CheckoutPageState extends State<CheckoutPage> {
                   style: const TextStyle(fontSize: 24, color: Colors.red, fontWeight: FontWeight.bold)),
               const Divider(height: 30),
               
-              // ✅ ดักการโชว์รูปบน Web และ Mobile
               _slipFile != null
                   ? Column(
                       children: [
@@ -117,9 +116,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
                         ClipRRect(
                           borderRadius: BorderRadius.circular(10),
                           child: kIsWeb 
-                              // ถ้าเปิดบนเว็บ ให้โชว์ด้วย Image.network (เพราะ picker จะแปลงเป็น Blob URL ให้)
                               ? Image.network(_slipFile!.path, width: 120, height: 120, fit: BoxFit.cover)
-                              // ถ้าเปิดบนมือถือ ค่อยใช้ Image.file ตามปกติ
                               : Image.file(File(_slipFile!.path), width: 120, height: 120, fit: BoxFit.cover),
                         ),
                       ],
@@ -179,11 +176,9 @@ class _CheckoutPageState extends State<CheckoutPage> {
               style: ElevatedButton.styleFrom(
                   backgroundColor: Colors.green, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15))),
               onPressed: () {
-                Navigator.pushAndRemoveUntil(
-                  context,
-                  MaterialPageRoute(builder: (c) => HistoryPage(userId: widget.userId)),
-                  (route) => route.isFirst, 
-                );
+                // แก้ไขจุดนี้เพื่อให้ส่งค่า true กลับไปล้างตะกร้าที่หน้า Home
+                Navigator.pop(context); // ปิด Dialog
+                Navigator.pop(context, true); // ปิดหน้า Checkout และส่งค่า true กลับไป
               },
               child: const Padding(
                   padding: EdgeInsets.symmetric(horizontal: 30),
@@ -195,7 +190,6 @@ class _CheckoutPageState extends State<CheckoutPage> {
     );
   }
 
-  // --- แก้ไขการอัปโหลดไฟล์ให้รองรับ Web ด้วย MultipartRequest ---
   Future<void> placeOrder() async {
     if (selectedAddressId == null && addresses.isEmpty) {
       if (mounted) {
@@ -218,15 +212,12 @@ class _CheckoutPageState extends State<CheckoutPage> {
       request.fields['status'] = "Pending";
       request.fields['items'] = jsonEncode(widget.cartItems);
 
-      // ✅ อัปโหลดรูปสลิป
       if (selectedPayment == "พร้อมเพย์" && _slipFile != null) {
         if (kIsWeb) {
-          // กรณีรันบนเว็บ (ต้องอ่านไฟล์เป็น bytes)
           var bytes = await _slipFile!.readAsBytes();
           var pic = http.MultipartFile.fromBytes('slip_image', bytes, filename: _slipFile!.name);
           request.files.add(pic);
         } else {
-          // กรณีรันบนมือถือ (ใช้ Path ได้ตามปกติ)
           var pic = await http.MultipartFile.fromPath('slip_image', _slipFile!.path);
           request.files.add(pic);
         }
@@ -252,9 +243,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
     } finally {
       if (mounted) setState(() => isLoading = false);
     }
-  }
-
-  @override
+  }@override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: appBgColor,
@@ -427,7 +416,6 @@ class _CheckoutPageState extends State<CheckoutPage> {
   }
 }
 
-// ส่วนของ AddAddressPage คงเดิมไม่เปลี่ยนแปลง...
 class AddAddressPage extends StatefulWidget {
   final String userId;
   const AddAddressPage({super.key, required this.userId});

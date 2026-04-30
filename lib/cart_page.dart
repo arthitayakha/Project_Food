@@ -92,7 +92,8 @@ class _CartPageState extends State<CartPage> {
                                   if (opts.isNotEmpty)
                                     Padding(
                                       padding: const EdgeInsets.only(top: 4),
-                                      child: Text("Topping: ${opts.map((e) => e['value_name']).join(', ')}", 
+                                      // แก้ไข Type Error ตรงนี้โดยการแปลง (e as Map)
+                                      child: Text("Topping: ${opts.map((e) => (e as Map)['value_name']).join(', ')}", 
                                         style: const TextStyle(fontSize: 11, color: Colors.grey)),
                                     ),
                                   const SizedBox(height: 8),
@@ -154,9 +155,10 @@ class _CartPageState extends State<CartPage> {
             width: double.infinity,
             height: 55,
             child: ElevatedButton(
-              onPressed: () {
+              onPressed: () async {
                 if (widget.cartItems.isNotEmpty) {
-                  Navigator.push(
+                  // รอรับค่าจากการไปหน้า Checkout
+                  final bool? isOrderSuccess = await Navigator.push(
                     context,
                     MaterialPageRoute(
                       builder: (context) => CheckoutPage(
@@ -167,6 +169,13 @@ class _CartPageState extends State<CartPage> {
                       ),
                     ),
                   );
+
+                  // ถ้าชำระเงินสำเร็จ ให้เคลียร์ตะกร้า
+                  if (isOrderSuccess == true) {
+                    setState(() {
+                      widget.cartItems.clear();
+                    });
+                  }
                 }
               },
               style: ElevatedButton.styleFrom(
