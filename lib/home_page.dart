@@ -173,190 +173,271 @@ class _MenuListPageState extends State<MenuListPage> {
 
   @override
   Widget build(BuildContext context) {
+    double screenWidth = MediaQuery.of(context).size.width;
+    bool isMobile = screenWidth < 700;
+
+    // คำนวณ Grid ให้ Responsive
+    int dynamicCrossAxisCount = isMobile ? 2 : (screenWidth < 1100 ? 4 : 5);
+    double dynamicAspectRatio = isMobile ? 0.68 : 0.75;
+
     return Scaffold(
       backgroundColor: const Color(0xFFFBFBFB),
       appBar: AppBar(
         backgroundColor: appMainColor,
-        elevation: 0,
+        elevation: 4,
+        toolbarHeight: isMobile ? 80 : 70,
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text("FastFood Hub🍔", style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 24)),
-            Text("Welcome, ${widget.userName}", style: const TextStyle(color: Colors.white70, fontSize: 14)),
+            Text("FastFood Hub🍔", 
+              style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: isMobile ? 18 : 24)),
+            Text("Welcome, ${widget.userName}", 
+              style: const TextStyle(color: Colors.white70, fontSize: 12)),
           ],
         ),
         actions: [
-          Container(
-            width: 250, 
-            height: 40, 
-            margin: const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
-            decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.9), 
-              borderRadius: BorderRadius.circular(25)
-            ),
-            child: TextField(
-              onChanged: (value) => setState(() => searchQuery = value),
-              decoration: const InputDecoration(
-                hintText: "ค้นหาเมนูอร่อย...", 
-                prefixIcon: Icon(Icons.search, color: appMainColor), 
-                border: InputBorder.none, 
-                contentPadding: EdgeInsets.only(top: 5)
+          // ช่องค้นหาแบบปรับขนาดได้
+          if (!isMobile)
+            Container(
+              width: 250, 
+              height: 40, 
+              margin: const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
+              decoration: BoxDecoration(
+                color: Colors.white.withOpacity(0.9), 
+                borderRadius: BorderRadius.circular(25)
+              ),
+              child: TextField(
+                onChanged: (value) => setState(() => searchQuery = value),
+                decoration: const InputDecoration(
+                  hintText: "ค้นหา...", 
+                  prefixIcon: Icon(Icons.search, color: appMainColor), 
+                  border: InputBorder.none, 
+                  contentPadding: EdgeInsets.only(top: 5)
+                ),
               ),
             ),
-          ),
-          GestureDetector(
+          
+          // ปุ่มไอคอนสไตล์วงกลมมินิมอลตามรูปตัวอย่าง
+          _topCircleBtn(
+            icon: Icons.shopping_basket_outlined,
+            badge: cart.length,
             onTap: () async {
-              // แก้ไข: ใช้ await เพื่อรับผลลัพธ์จากหน้า CartPage
               await Navigator.push(context, MaterialPageRoute(builder: (c) => CartPage(
                 cartItems: cart, 
                 userId: widget.userId,    
                 userName: widget.userName, 
               )));
-              
-              // หลังจากกลับมาจากหน้า CartPage ให้รีเฟรชหน้า Home (เพื่อให้เลขตะกร้าอัปเดต)
               setState(() {});
-            },            
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                const Padding(padding: EdgeInsets.symmetric(horizontal: 10), child: Icon(Icons.shopping_basket_outlined, color: Colors.white, size: 28)),
-                if (cart.isNotEmpty)
-                  Positioned(right: 6, top: 10, child: CircleAvatar(radius: 8, backgroundColor: Colors.yellow, child: Text("${cart.length}", style: const TextStyle(fontSize: 9, color: Colors.black, fontWeight: FontWeight.bold)))),
-              ],
-            ),
+            },
           ),
-          IconButton(icon: const Icon(Icons.history, color: Colors.white), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (c) => HistoryPage(userId: widget.userId)))),
-          IconButton(icon: const Icon(Icons.logout, color: Colors.white), onPressed: () => Navigator.pushReplacement(context, MaterialPageRoute(builder: (c) => const LoginPage()))),
+          _topCircleBtn(
+            icon: Icons.history,
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (c) => HistoryPage(userId: widget.userId))),
+          ),
+          _topCircleBtn(
+            icon: Icons.logout,
+            onTap: () => Navigator.pushReplacement(context, MaterialPageRoute(builder: (c) => const LoginPage())),
+          ),
+          const SizedBox(width: 10),
         ],
       ),
-      body: isLoading ? const Center(child: CircularProgressIndicator(color: appMainColor)) : CustomScrollView(
-        controller: _scrollController,
-        slivers: [
-          SliverToBoxAdapter(
-            child: Column(
-              children: [
-                const SizedBox(height: 15), 
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 15),
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 1000), 
-                      child: Container(
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(15),
-                          boxShadow: [
-                            BoxShadow(color: Colors.black.withOpacity(0.1), blurRadius: 10, offset: const Offset(0, 5))
-                          ],
-                        ),
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(15),
-                          child: Image.asset(
-                            'assets/images/banner.png', 
-                            fit: BoxFit.fitWidth, 
-                            width: double.infinity,
-                          ),
+      body: isLoading 
+        ? const Center(child: CircularProgressIndicator(color: appMainColor)) 
+        : CustomScrollView(
+            controller: _scrollController,
+            slivers: [
+              // ช่องค้นหาเฉพาะในมือถือ
+              if (isMobile)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(15, 15, 15, 0),
+                    child: Container(
+                      height: 45,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(15),
+                        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 5)],
+                      ),
+                      child: TextField(
+                        onChanged: (value) => setState(() => searchQuery = value),
+                        decoration: const InputDecoration(
+                          hintText: "ค้นหาเมนูที่ต้องการ...",
+                          prefixIcon: Icon(Icons.search, color: appMainColor),
+                          border: InputBorder.none,
+                          contentPadding: EdgeInsets.only(top: 10),
                         ),
                       ),
                     ),
                   ),
                 ),
-                const SizedBox(height: 15),
-              ],
-            ),
-          ),
-          SliverPersistentHeader(
-            pinned: true,
-            delegate: _StickyCategoryDelegate(
-              minHeight: 140,
-              maxHeight: 140,
-              child: Container(
-                color: const Color(0xFFFBFBFB),
-                padding: const EdgeInsets.symmetric(vertical: 10),
-                child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
-                  child: Row(
-                    children: categories.map((cat) {
-                      return Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 10),
-                        child: InkWell(
-                          onTap: () {
-                            final targetContext = _categoryKeys[cat['category_id'].toString()]?.currentContext;
-                            if (targetContext != null) {
-                              Scrollable.ensureVisible(targetContext, duration: const Duration(milliseconds: 500));
-                            }
-                          },
-                          child: SizedBox(
-                            width: 80,
-                            child: Column(
-                              children: [
-                                Container(
-                                  padding: const EdgeInsets.all(2),
-                                  decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: appMainColor.withOpacity(0.2), width: 2)),
-                                  child: CircleAvatar(radius: 35, backgroundColor: Colors.white, backgroundImage: NetworkImage("http://localhost/flutter_project_food/php_api/images/${cat['image']}")),
-                                ),
-                                const SizedBox(height: 8),
-                                Text(cat['category_name'] ?? "", 
-                                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
-                                  textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis
-                                ),
+
+              SliverToBoxAdapter(
+                child: Column(
+                  children: [
+                    const SizedBox(height: 15), 
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 15),
+                      child: Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 1000), 
+                          child: Container(
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(15),
+                              boxShadow: [
+                                BoxShadow(color: Colors.black.withOpacity(0.1), blurRadius: 10, offset: const Offset(0, 5))
                               ],
+                            ),
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(15),
+                              child: Image.asset(
+                                'assets/images/banner.png', 
+                                fit: BoxFit.fitWidth, 
+                                width: double.infinity,
+                                errorBuilder: (c, e, s) => Container(
+                                  height: isMobile ? 120 : 250, 
+                                  color: Colors.orange.shade100, 
+                                  child: const Icon(Icons.fastfood, size: 50, color: Colors.orange)
+                                ),
+                              ),
                             ),
                           ),
                         ),
-                      );
-                    }).toList(),
+                      ),
+                    ),
+                    const SizedBox(height: 15),
+                  ],
+                ),
+              ),
+              SliverPersistentHeader(
+                pinned: true,
+                delegate: _StickyCategoryDelegate(
+                  minHeight: isMobile ? 110 : 140,
+                  maxHeight: isMobile ? 110 : 140,
+                  child: Container(
+                    color: const Color(0xFFFBFBFB),
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      child: Row(
+                        children: categories.map((cat) {
+                          return Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 10),
+                            child: InkWell(
+                              onTap: () {
+                                final targetContext = _categoryKeys[cat['category_id'].toString()]?.currentContext;
+                                if (targetContext != null) {
+                                  Scrollable.ensureVisible(targetContext, duration: const Duration(milliseconds: 500));
+                                }
+                              },
+                              child: SizedBox(
+                                width: isMobile ? 70 : 80,
+                                child: Column(
+                                  children: [
+                                    Container(
+                                      padding: const EdgeInsets.all(2),
+                                      decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: appMainColor.withOpacity(0.2), width: 2)),
+                                      child: CircleAvatar(
+                                        radius: isMobile ? 28 : 35, 
+                                        backgroundColor: Colors.white, 
+                                        backgroundImage: NetworkImage("http://localhost/flutter_project_food/php_api/images/${cat['image']}")
+                                      ),
+                                    ),
+                                    const SizedBox(height: 8),
+                                    Text(cat['category_name'] ?? "", 
+                                      style: TextStyle(fontSize: isMobile ? 10 : 12, fontWeight: FontWeight.bold),
+                                      textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          );
+                        }).toList(),
+                      ),
+                    ),
                   ),
                 ),
               ),
-            ),
-          ),
-          SliverToBoxAdapter(
-            child: Column(
-              children: [
-                ...categories.map((cat) {
-                  final String catId = cat['category_id'].toString();
-                  final List filteredItems = menus.where((m) {
-                    final name = (m['menu_name'] ?? "").toString().toLowerCase();
-                    final query = searchQuery.toLowerCase();
-                    return name.contains(query) && m['category_id'].toString() == catId;
-                  }).toList();
+              SliverToBoxAdapter(
+                child: Column(
+                  children: [
+                    ...categories.map((cat) {
+                      final String catId = cat['category_id'].toString();
+                      final List filteredItems = menus.where((m) {
+                        final name = (m['menu_name'] ?? "").toString().toLowerCase();
+                        final query = searchQuery.toLowerCase();
+                        return name.contains(query) && m['category_id'].toString() == catId;
+                      }).toList();
 
-                  if (filteredItems.isEmpty) return const SizedBox.shrink();
+                      if (filteredItems.isEmpty) return const SizedBox.shrink();
 
-                  return Column(
-                    key: _categoryKeys[catId],
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Padding(padding: const EdgeInsets.fromLTRB(20, 30, 20, 15), child: Text(cat['category_name'] ?? "", style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold))),
-                      GridView.builder(
-                        shrinkWrap: true, 
-                        physics: const NeverScrollableScrollPhysics(),
-                        padding: const EdgeInsets.symmetric(horizontal: 15),
-                        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 5, 
-                          childAspectRatio: 0.75, 
-                          crossAxisSpacing: 15, 
-                          mainAxisSpacing: 15
-                        ),
-                        itemCount: filteredItems.length,
-                        itemBuilder: (context, index) {
-                          final menu = filteredItems[index];
-                          return FoodCardWidget(
-                            menu: menu, 
-                            onOrder: () => _handleOrder(menu),
-                            mainColor: appMainColor,
-                          );
-                        },
-                      ),
-                    ],
-                  );
-                }).toList(),
-                const SizedBox(height: 50),
-              ],
-            ),
+                      return Column(
+                        key: _categoryKeys[catId],
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(20, 30, 20, 15), 
+                            child: Text(cat['category_name'] ?? "", style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold))
+                          ),
+                          GridView.builder(
+                            shrinkWrap: true, 
+                            physics: const NeverScrollableScrollPhysics(),
+                            padding: const EdgeInsets.symmetric(horizontal: 15),
+                            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                              crossAxisCount: dynamicCrossAxisCount, 
+                              childAspectRatio: dynamicAspectRatio, 
+                              crossAxisSpacing: 10, 
+                              mainAxisSpacing: 15
+                            ),
+                            itemCount: filteredItems.length,
+                            itemBuilder: (context, index) {
+                              final menu = filteredItems[index];
+                              return FoodCardWidget(
+                                menu: menu, 
+                                onOrder: () => _handleOrder(menu),
+                                mainColor: appMainColor,
+                              );
+                            },
+                          ),
+                        ],
+                      );
+                    }).toList(),
+                    const SizedBox(height: 50),
+                  ],
+                ),
+              ),
+            ],
           ),
-        ],
+    );
+  }
+
+  // Widget ปุ่มวงกลมบน Navbar สไตล์ที่อยากได้
+  Widget _topCircleBtn({required IconData icon, int badge = 0, required VoidCallback onTap}) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        margin: const EdgeInsets.symmetric(horizontal: 5),
+        padding: const EdgeInsets.all(8),
+        decoration: BoxDecoration(
+          color: Colors.white.withOpacity(0.2),
+          shape: BoxShape.circle,
+        ),
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            Icon(icon, color: Colors.white, size: 24),
+            if (badge > 0)
+              Positioned(
+                right: 0, top: 0,
+                child: Container(
+                  padding: const EdgeInsets.all(4),
+                  decoration: const BoxDecoration(color: Colors.yellow, shape: BoxShape.circle),
+                  child: Text("$badge", style: const TextStyle(fontSize: 8, color: Colors.black, fontWeight: FontWeight.bold)),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -391,7 +472,7 @@ class _FoodCardWidgetState extends State<FoodCardWidget> {
           children: [
             Expanded(
               child: Padding(
-                padding: const EdgeInsets.all(10), 
+                padding: const EdgeInsets.all(8), 
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(15), 
                   child: Image.network(
@@ -402,27 +483,29 @@ class _FoodCardWidgetState extends State<FoodCardWidget> {
                 )
               )
             ),
-            Text(widget.menu['menu_name'] ?? "", style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold), maxLines: 1, overflow: TextOverflow.ellipsis),
             Padding(
-              padding: const EdgeInsets.all(10),
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: Text(widget.menu['menu_name'] ?? "", 
+                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold), 
+                maxLines: 1, overflow: TextOverflow.ellipsis),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(8),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text("฿${widget.menu['price'] ?? '0'}", style: TextStyle(fontSize: 14, color: widget.mainColor, fontWeight: FontWeight.bold)),
-                  AnimatedContainer(
-                    duration: const Duration(milliseconds: 150),
-                    width: 35, height: 35,
-                    decoration: BoxDecoration(
-                      color: _isHover ? widget.mainColor : Colors.white, 
-                      shape: BoxShape.circle, 
-                      border: Border.all(color: widget.mainColor, width: 1.5)
-                    ),
-                    child: Center(
-                      child: IconButton(
-                        padding: EdgeInsets.zero, 
-                        icon: Icon(Icons.add, size: 20, color: _isHover ? Colors.white : widget.mainColor), 
-                        onPressed: widget.onOrder
-                      )
+                  Text("฿${widget.menu['price'] ?? '0'}", 
+                    style: TextStyle(fontSize: 13, color: widget.mainColor, fontWeight: FontWeight.bold)),
+                  GestureDetector(
+                    onTap: widget.onOrder,
+                    child: Container(
+                      width: 30, height: 30,
+                      decoration: BoxDecoration(
+                        color: widget.mainColor.withOpacity(0.1), 
+                        shape: BoxShape.circle, 
+                        border: Border.all(color: widget.mainColor, width: 1)
+                      ),
+                      child: Icon(Icons.add, size: 18, color: widget.mainColor),
                     ),
                   ),
                 ],

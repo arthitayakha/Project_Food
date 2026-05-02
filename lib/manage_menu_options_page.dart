@@ -11,7 +11,6 @@ class ManageMenuOptionsPage extends StatefulWidget {
 }
 
 class _ManageMenuOptionsPageState extends State<ManageMenuOptionsPage> {
-  // --- กำหนดค่าสีและสไตล์กลาง ---
   static const Color primaryRed = Color(0xFFD32F2F);
   static const Color bgGrey = Color(0xFFF8F9FA);
 
@@ -110,87 +109,120 @@ class _ManageMenuOptionsPageState extends State<ManageMenuOptionsPage> {
 
   @override
   Widget build(BuildContext context) {
+    double screenWidth = MediaQuery.of(context).size.width;
+    bool isMobile = screenWidth < 900;
+
     return Scaffold(
       backgroundColor: bgGrey,
-
+      // เพิ่ม Drawer สำหรับ Sidebar ในมือถือ
+      drawer: isMobile ? const Drawer(child: AdminSidebar(currentRoute: 'MenuOptions')) : null,
+      appBar: isMobile ? AppBar(
+        title: const Text("จัดการ Option เมนู", style: TextStyle(color: Colors.black87, fontWeight: FontWeight.bold)),
+        backgroundColor: Colors.white,
+        elevation: 0,
+        iconTheme: const IconThemeData(color: Colors.black87),
+      ) : null,
       body: Row(
         children: [
-          const AdminSidebar(currentRoute: 'MenuOptions'), 
+          if (!isMobile) const AdminSidebar(currentRoute: 'MenuOptions'), 
           
-
-          Container(
-            width: 350,
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              border: Border(right: BorderSide(color: Colors.black12, width: 0.5)),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Padding(
-                  padding: EdgeInsets.all(30),
-                  child: Text("เลือกเมนูอาหาร", style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Colors.black87)),
-                ),
-                Expanded(
-                  child: isInitialLoading
-                      ? const Center(child: CircularProgressIndicator(color: primaryRed))
-                      : ListView.builder(
-                          padding: const EdgeInsets.symmetric(horizontal: 15),
-                          itemCount: menus.length,
-                          itemBuilder: (c, i) => _buildMenuCard(menus[i]),
-                        ),
-                ),
-              ],
-            ),
-          ),
-
+          // สลับ Layout ตามขนาดหน้าจอ
           Expanded(
-            child: selectedMenuId == null 
-              ? _buildEmptyState()
-              : Padding(
-                  padding: const EdgeInsets.all(50),
+            child: Flex(
+              direction: isMobile ? Axis.vertical : Axis.horizontal,
+              children: [
+                // ส่วนเลือกเมนู
+                Container(
+                  width: isMobile ? double.infinity : 350,
+                  height: isMobile ? 250 : double.infinity,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    border: Border(
+                      right: isMobile ? BorderSide.none : const BorderSide(color: Colors.black12, width: 0.5),
+                      bottom: isMobile ? const BorderSide(color: Colors.black12, width: 0.5) : BorderSide.none,
+                    ),
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // หัวข้อหน้า
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text("ตั้งค่า Option ที่จะแสดงในเมนูนี้", style: const TextStyle(fontSize: 32, fontWeight: FontWeight.bold, color: Colors.black87)),
-                              const SizedBox(height: 5),
-                              Text("เมนู: ${selectedMenuName ?? ''}", style: const TextStyle(fontSize: 18, color: Colors.grey, fontWeight: FontWeight.w500)),
-                            ],
-                          ),
-                          _buildSaveButton(),
-                        ],
+                      Padding(
+                        padding: EdgeInsets.all(isMobile ? 15 : 30),
+                        child: Text("เลือกเมนูอาหาร", style: TextStyle(fontSize: isMobile ? 18 : 24, fontWeight: FontWeight.bold, color: Colors.black87)),
                       ),
-                      const SizedBox(height: 40),
-                      
                       Expanded(
-                        child: Container(
-                          padding: const EdgeInsets.all(20),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(20),
-                            boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.02), blurRadius: 15, offset: const Offset(0, 5))],
-                          ),
-                          child: isOptionsLoading 
+                        child: isInitialLoading
                             ? const Center(child: CircularProgressIndicator(color: primaryRed))
-                            : allOptions.isEmpty
-                              ? const Center(child: Text("ไม่พบหัวข้อท็อปปิ้งในระบบ"))
-                              : ListView.separated(
-                                  separatorBuilder: (c, i) => const Divider(color: Colors.black12, height: 1),
-                                  itemCount: allOptions.length,
-                                  itemBuilder: (c, i) => _buildOptionCheckItem(allOptions[i]),
-                                ),
-                        ),
+                            : ListView.builder(
+                                padding: const EdgeInsets.symmetric(horizontal: 15),
+                                itemCount: menus.length,
+                                itemBuilder: (c, i) => _buildMenuCard(menus[i]),
+                              ),
                       ),
                     ],
                   ),
                 ),
+
+                // ส่วนตั้งค่า Option
+                Expanded(
+                  child: selectedMenuId == null 
+                    ? _buildEmptyState()
+                    : Padding(
+                        padding: EdgeInsets.all(isMobile ? 20 : 50),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            // หัวข้อหน้า
+                            isMobile 
+                            ? Column(
+                                children: [
+                                  Text("เมนู: ${selectedMenuName ?? ''}", style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: primaryRed)),
+                                  const SizedBox(height: 15),
+                                  SizedBox(width: double.infinity, child: _buildSaveButton(isMobile)),
+                                ],
+                              )
+                            : Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        const Text("ตั้งค่า Option ที่จะแสดง", style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold, color: Colors.black87)),
+                                        const SizedBox(height: 5),
+                                        Text("เมนู: ${selectedMenuName ?? ''}", style: const TextStyle(fontSize: 18, color: Colors.grey, fontWeight: FontWeight.w500)),
+                                      ],
+                                    ),
+                                  ),
+                                  _buildSaveButton(isMobile),
+                                ],
+                              ),
+                            const SizedBox(height: 30),
+                            
+                            Expanded(
+                              child: Container(
+                                padding: const EdgeInsets.all(10),
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.circular(20),
+                                  boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.02), blurRadius: 15, offset: const Offset(0, 5))],
+                                ),
+                                child: isOptionsLoading 
+                                  ? const Center(child: CircularProgressIndicator(color: primaryRed))
+                                  : allOptions.isEmpty
+                                    ? const Center(child: Text("ไม่พบหัวข้อท็อปปิ้งในระบบ"))
+                                    : ListView.separated(
+                                        separatorBuilder: (c, i) => const Divider(color: Colors.black12, height: 1),
+                                        itemCount: allOptions.length,
+                                        itemBuilder: (c, i) => _buildOptionCheckItem(allOptions[i], isMobile),
+                                      ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -205,35 +237,35 @@ class _ManageMenuOptionsPageState extends State<ManageMenuOptionsPage> {
       margin: const EdgeInsets.only(bottom: 10),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
       child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
         leading: Icon(Icons.fastfood_outlined, color: isSelected ? Colors.white : primaryRed),
-        title: Text(menu['menu_name'], style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: isSelected ? Colors.white : Colors.black87)),
-        subtitle: Text("ID: ${menu['menu_id']}", style: TextStyle(color: isSelected ? Colors.white70 : Colors.grey)),
+        title: Text(menu['menu_name'], style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: isSelected ? Colors.white : Colors.black87)),
+        subtitle: Text("ID: ${menu['menu_id']}", style: TextStyle(color: isSelected ? Colors.white70 : Colors.grey, fontSize: 12)),
         onTap: () => fetchCurrentRelation(int.parse(menu['menu_id'].toString()), menu['menu_name']),
       ),
     );
   }
 
-  Widget _buildOptionCheckItem(Map opt) {
+  Widget _buildOptionCheckItem(Map opt, bool isMobile) {
     int optId = int.parse(opt['option_id'].toString());
     return CheckboxListTile(
       activeColor: primaryRed,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-      title: Text(opt['option_name'], style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w500, color: Colors.black87)),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 15, vertical: 5),
+      title: Text(opt['option_name'], style: TextStyle(fontSize: isMobile ? 16 : 18, fontWeight: FontWeight.w500, color: Colors.black87)),
       value: checkedStatus[optId] ?? false,
       onChanged: (val) => setState(() => checkedStatus[optId] = val!),
     );
   }
 
-  Widget _buildSaveButton() {
+  Widget _buildSaveButton(bool isMobile) {
     return ElevatedButton.icon(
       onPressed: _saveSettings,
-      icon: const Icon(Icons.save_outlined, size: 24),
-      label: const Text("บันทึกการตั้งค่าทั้งหมด", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+      icon: Icon(Icons.save_outlined, size: isMobile ? 20 : 24),
+      label: Text(isMobile ? "บันทึกข้อมูล" : "บันทึกการตั้งค่าทั้งหมด", style: TextStyle(fontSize: isMobile ? 16 : 18, fontWeight: FontWeight.bold)),
       style: ElevatedButton.styleFrom(
         backgroundColor: primaryRed,
         foregroundColor: Colors.white,
-        padding: const EdgeInsets.symmetric(horizontal: 35, vertical: 20),
+        padding: EdgeInsets.symmetric(horizontal: isMobile ? 20 : 35, vertical: isMobile ? 15 : 20),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
         elevation: 5,
         shadowColor: primaryRed.withOpacity(0.3),
@@ -246,9 +278,12 @@ class _ManageMenuOptionsPageState extends State<ManageMenuOptionsPage> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.settings_suggest_outlined, size: 100, color: Colors.grey[300]),
+          Icon(Icons.settings_suggest_outlined, size: 80, color: Colors.grey[300]),
           const SizedBox(height: 20),
-          const Text("กรุณาเลือกเมนูจากด้านซ้าย เพื่อจัดการท็อปปิ้ง", style: TextStyle(fontSize: 18, color: Colors.grey, fontWeight: FontWeight.w500)),
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 30),
+            child: Text("กรุณาเลือกเมนูเพื่อจัดการท็อปปิ้ง", textAlign: TextAlign.center, style: TextStyle(fontSize: 16, color: Colors.grey, fontWeight: FontWeight.w500)),
+          ),
         ],
       ),
     );

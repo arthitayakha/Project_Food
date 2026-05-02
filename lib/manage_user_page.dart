@@ -106,40 +106,49 @@ class _ManageUserPageState extends State<ManageUserPage> {
 
   @override
   Widget build(BuildContext context) {
+    // ✅ เช็คขนาดหน้าจอ
+    double screenWidth = MediaQuery.of(context).size.width;
+    bool isMobile = screenWidth < 800;
+
     return Scaffold(
       backgroundColor: bgGrey,
-      body: Row(
+      body: Flex(
+        // ✅ บนมือถือเรียงบนลงล่าง บนคอมเรียงซ้ายไปขวา
+        direction: isMobile ? Axis.vertical : Axis.horizontal,
         children: [
-          // ส่วนของ Sidebar ด้านซ้าย
-          const AdminSidebar(currentRoute: 'User'),
+          // ส่วนของ Sidebar
+          isMobile 
+            ? SizedBox(height: 100, child: AdminSidebar(currentRoute: 'User'))
+            : const AdminSidebar(currentRoute: 'User'),
 
           Expanded(
             child: Padding(
-              padding: const EdgeInsets.all(30),
+              padding: EdgeInsets.all(isMobile ? 15 : 30),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text("User Management", style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold)),
+                  Text("User Management", style: TextStyle(fontSize: isMobile ? 24 : 32, fontWeight: FontWeight.bold)),
                   const Text("Manage your customers and administrators details", style: TextStyle(color: Colors.grey)),
                   const SizedBox(height: 30),
 
-                  // ส่วนแสดงสรุปจำนวน (Summary Cards)
-                  _buildSummarySection(),
+                  // ส่วนแสดงสรุปจำนวน (Summary Cards) - ปรับเป็น Responsive
+                  _buildSummarySection(isMobile),
                   const SizedBox(height: 30),
 
                   // แถบเครื่องมือและจำนวนผู้ใช้ทั้งหมด
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text("All Users (${users.length})", style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+                      Text(isMobile ? "Users (${users.length})" : "All Users (${users.length})", 
+                           style: TextStyle(fontSize: isMobile ? 18 : 20, fontWeight: FontWeight.bold)),
                       ElevatedButton.icon(
                         onPressed: () => _showUserDialog(null),
                         icon: const Icon(Icons.person_add_rounded, size: 20),
-                        label: const Text("เพิ่มสมาชิกใหม่"),
+                        label: Text(isMobile ? "เพิ่ม" : "เพิ่มสมาชิกใหม่"),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: Colors.green,
                           foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
+                          padding: EdgeInsets.symmetric(horizontal: isMobile ? 12 : 20, vertical: 12),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
                         ),
                       ),
@@ -151,10 +160,12 @@ class _ManageUserPageState extends State<ManageUserPage> {
                   Expanded(
                     child: isLoading
                         ? const Center(child: CircularProgressIndicator(color: primaryRed))
-                        : ListView.builder(
-                            itemCount: users.length,
-                            itemBuilder: (context, i) => _buildUserCard(users[i]),
-                          ),
+                        : users.isEmpty 
+                          ? const Center(child: Text("ไม่พบข้อมูลผู้ใช้งาน"))
+                          : ListView.builder(
+                              itemCount: users.length,
+                              itemBuilder: (context, i) => _buildUserCard(users[i], isMobile),
+                            ),
                   ),
                 ],
               ),
@@ -165,24 +176,25 @@ class _ManageUserPageState extends State<ManageUserPage> {
     );
   }
 
-  // --- ส่วนของ Widget สรุปจำนวนผู้ใช้ ---
-  Widget _buildSummarySection() {
+  // ✅ แก้ไขส่วน Widget สรุปจำนวนผู้ใช้ให้เป็น Wrap
+  Widget _buildSummarySection(bool isMobile) {
     int adminCount = users.where((u) => (u['role'] ?? '').toString().toLowerCase() == 'admin').length;
     int userCount = users.where((u) => (u['role'] ?? '').toString().toLowerCase() == 'user').length;
 
-    return Row(
+    return Wrap(
+      spacing: 20,
+      runSpacing: 15,
       children: [
-        _summaryCard("Total Admin", adminCount.toString(), Colors.purple, Icons.admin_panel_settings_rounded),
-        const SizedBox(width: 20),
-        _summaryCard("Total Customers", userCount.toString(), Colors.blue, Icons.people_alt),
+        _summaryCard("Total Admin", adminCount.toString(), Colors.purple, Icons.admin_panel_settings_rounded, isMobile),
+        _summaryCard("Total Customers", userCount.toString(), Colors.blue, Icons.people_alt, isMobile),
       ],
     );
   }
 
-  Widget _summaryCard(String title, String value, Color color, IconData icon) {
+  Widget _summaryCard(String title, String value, Color color, IconData icon, bool isMobile) {
     return Container(
       padding: const EdgeInsets.all(20),
-      width: 240,
+      width: isMobile ? (MediaQuery.of(context).size.width - 50) / 2 : 240, // ปรับความกว้างตามจอ
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(25),
@@ -190,44 +202,51 @@ class _ManageUserPageState extends State<ManageUserPage> {
       ),
       child: Row(
         children: [
-          CircleAvatar(backgroundColor: color.withOpacity(0.1), child: Icon(icon, color: color)),
-          const SizedBox(width: 15),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(title, style: const TextStyle(color: Colors.grey, fontSize: 13)),
-              Text(value, style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: color)),
-            ],
+          CircleAvatar(
+            radius: isMobile ? 15 : 20,
+            backgroundColor: color.withOpacity(0.1), 
+            child: Icon(icon, color: color, size: isMobile ? 18 : 24)
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.grey, fontSize: 11)),
+                Text(value, style: TextStyle(fontSize: isMobile ? 18 : 22, fontWeight: FontWeight.bold, color: color)),
+              ],
+            ),
           ),
         ],
       ),
     );
   }
 
-  // --- ส่วนของ Widget การ์ดแสดงข้อมูลผู้ใช้รายคน ---
-  Widget _buildUserCard(Map user) {
+  // ✅ แก้ไข Widget การ์ดแสดงข้อมูลผู้ใช้
+  Widget _buildUserCard(Map user, bool isMobile) {
     bool isAdmin = (user['role'] ?? '').toString().toLowerCase() == 'admin';
 
     return Container(
       margin: const EdgeInsets.only(bottom: 15),
-      padding: const EdgeInsets.all(10),
+      padding: const EdgeInsets.all(5),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
         boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.02), blurRadius: 5)],
       ),
       child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 15, vertical: 5),
         leading: CircleAvatar(
           backgroundColor: isAdmin ? primaryRed.withOpacity(0.1) : Colors.blue.withOpacity(0.1),
           child: Icon(isAdmin ? Icons.admin_panel_settings_rounded : Icons.person, color: isAdmin ? primaryRed : Colors.blue),
         ),
-        title: Text(user['name'] ?? "ไม่ระบุชื่อ", style: const TextStyle(fontWeight: FontWeight.bold)),
-        subtitle: Text("@${user['username']} | Role: ${user['role'].toString().toUpperCase()}"),
+        title: Text(user['name'] ?? "ไม่ระบุชื่อ", style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+        subtitle: Text(isMobile ? "Role: ${user['role']}" : "@${user['username']} | Role: ${user['role'].toString().toUpperCase()}", style: const TextStyle(fontSize: 12)),
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             _circleActionBtn(Icons.edit_rounded, Colors.blue, () => _showUserDialog(user)),
-            const SizedBox(width: 10),
+            const SizedBox(width: 5),
             _circleActionBtn(Icons.delete_outline_rounded, Colors.red, () => _deleteUser(user['customer_id'].toString())),
           ],
         ),
@@ -241,7 +260,7 @@ class _ManageUserPageState extends State<ManageUserPage> {
       child: Container(
         padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(color: color.withOpacity(0.1), shape: BoxShape.circle),
-        child: Icon(icon, color: color, size: 20),
+        child: Icon(icon, color: color, size: 18),
       ),
     );
   }
@@ -251,55 +270,61 @@ class _ManageUserPageState extends State<ManageUserPage> {
     final nameCtrl = TextEditingController(text: user?['name']?.toString() ?? "");
     final userCtrl = TextEditingController(text: user?['username']?.toString() ?? "");
     final phoneCtrl = TextEditingController(text: user?['phone']?.toString() ?? "");
-    final passCtrl = TextEditingController(); // รหัสผ่านว่างไว้เสมอเพื่อความปลอดภัย
+    final passCtrl = TextEditingController(); 
     String selectedRole = (user?['role'] ?? 'user').toString().toLowerCase();
 
     showDialog(
       context: context,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setDialogState) => AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
-          title: Text(user == null ? "เพิ่มข้อมูลสมาชิก" : "แก้ไขข้อมูลสมาชิก"),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _buildTextField(nameCtrl, "ชื่อ-นามสกุล", Icons.person_outline),
-                const SizedBox(height: 15),
-                _buildTextField(userCtrl, "Username", Icons.alternate_email),
-                const SizedBox(height: 15),
-                _buildTextField(phoneCtrl, "เบอร์โทรศัพท์", Icons.phone_android_outlined, isNumber: true),
-                const SizedBox(height: 15),
-                _buildTextField(passCtrl, "รหัสผ่าน", Icons.lock_outline, isPassword: true),
-                const SizedBox(height: 20),
-                Row(
+      builder: (context) {
+        double width = MediaQuery.of(context).size.width;
+        return StatefulBuilder(
+          builder: (context, setDialogState) => AlertDialog(
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+            title: Text(user == null ? "เพิ่มข้อมูลสมาชิก" : "แก้ไขข้อมูลสมาชิก"),
+            content: SizedBox(
+              width: width > 500 ? 400 : width * 0.9,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Text("ระดับผู้ใช้: ", style: TextStyle(fontWeight: FontWeight.bold)),
-                    _roleOption("User", selectedRole == "user", () => setDialogState(() => selectedRole = "user")),
-                    const SizedBox(width: 10),
-                    _roleOption("Admin", selectedRole == "admin", () => setDialogState(() => selectedRole = "admin")),
+                    _buildTextField(nameCtrl, "ชื่อ-นามสกุล", Icons.person_outline),
+                    const SizedBox(height: 15),
+                    _buildTextField(userCtrl, "Username", Icons.alternate_email),
+                    const SizedBox(height: 15),
+                    _buildTextField(phoneCtrl, "เบอร์โทรศัพท์", Icons.phone_android_outlined, isNumber: true),
+                    const SizedBox(height: 15),
+                    _buildTextField(passCtrl, "รหัสผ่าน", Icons.lock_outline, isPassword: true),
+                    const SizedBox(height: 20),
+                    Row(
+                      children: [
+                        const Text("ระดับผู้ใช้: ", style: TextStyle(fontWeight: FontWeight.bold)),
+                        _roleOption("User", selectedRole == "user", () => setDialogState(() => selectedRole = "user")),
+                        const SizedBox(width: 10),
+                        _roleOption("Admin", selectedRole == "admin", () => setDialogState(() => selectedRole = "admin")),
+                      ],
+                    ),
                   ],
                 ),
-              ],
+              ),
             ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(context), child: const Text("ยกเลิก")),
+              ElevatedButton(
+                onPressed: () => _saveUser({
+                  "customer_id": user?['customer_id']?.toString() ?? "",
+                  "name": nameCtrl.text,
+                  "username": userCtrl.text,
+                  "phone": phoneCtrl.text,
+                  "password": passCtrl.text,
+                  "role": selectedRole,
+                }),
+                style: ElevatedButton.styleFrom(backgroundColor: primaryRed, foregroundColor: Colors.white),
+                child: const Text("บันทึกข้อมูล"),
+              ),
+            ],
           ),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(context), child: const Text("ยกเลิก")),
-            ElevatedButton(
-              onPressed: () => _saveUser({
-                "customer_id": user?['customer_id']?.toString() ?? "",
-                "name": nameCtrl.text,
-                "username": userCtrl.text,
-                "phone": phoneCtrl.text,
-                "password": passCtrl.text,
-                "role": selectedRole,
-              }),
-              style: ElevatedButton.styleFrom(backgroundColor: primaryRed, foregroundColor: Colors.white),
-              child: const Text("บันทึกข้อมูล"),
-            ),
-          ],
-        ),
-      ),
+        );
+      }
     );
   }
 

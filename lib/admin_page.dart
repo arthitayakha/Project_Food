@@ -127,43 +127,65 @@ class _AdminPageState extends State<AdminPage> {
 
   @override
   Widget build(BuildContext context) {
+    // ✅ เช็คขนาดหน้าจอ
+    double screenWidth = MediaQuery.of(context).size.width;
+    bool isMobile = screenWidth < 800;
+
     return Scaffold(
       backgroundColor: bgGrey,
-      body: Row(
+      body: Flex(
+        // ✅ ถ้ามือถือให้เรียงบนลงล่าง ถ้าคอมให้เรียงซ้ายไปขวา
+        direction: isMobile ? Axis.vertical : Axis.horizontal,
         children: [
-          AdminSidebar(currentRoute: 'Dashboard', adminName: widget.adminName),
+          // ส่วน Sidebar
+          isMobile 
+            ? Container(height: 100, child: AdminSidebar(currentRoute: 'Dashboard', adminName: widget.adminName))
+            : AdminSidebar(currentRoute: 'Dashboard', adminName: widget.adminName),
+          
           Expanded(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(30),
+              padding: EdgeInsets.all(isMobile ? 15 : 30),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   _buildHeader(),
                   const SizedBox(height: 30),
-                  Row(
+                  
+                  // ✅ ส่วน Stat Cards: ใช้ Wrap แทน Row เพื่อไม่ให้ล้นออกนอกจอ
+                  Wrap(
+                    spacing: 15,
+                    runSpacing: 15,
                     children: [
-                      _buildStatCard("Customers", stats['customers'].toString(), Icons.people, Colors.blue),
-                      _buildStatCard("Total Food", stats['menus'].toString(), Icons.restaurant_menu, Colors.orange),
-                      _buildStatCard("Total Sales", "฿${stats['total_sales']}", Icons.monetization_on, Colors.green),
-                      _buildStatCard("Orders", stats['total_orders'].toString(), Icons.shopping_cart, primaryRed),
+                      _buildStatCard("Customers", stats['customers'].toString(), Icons.people, Colors.blue, isMobile),
+                      _buildStatCard("Total Food", stats['menus'].toString(), Icons.restaurant_menu, Colors.orange, isMobile),
+                      _buildStatCard("Total Sales", "฿${stats['total_sales']}", Icons.monetization_on, Colors.green, isMobile),
+                      _buildStatCard("Orders", stats['total_orders'].toString(), Icons.shopping_cart, primaryRed, isMobile),
                     ],
                   ),
+
                   const SizedBox(height: 30),
-                  Row(
+                  
+                  // ✅ เนื้อหาหลัก: บนคอม Row, บนมือถือ Column
+                  Flex(
+                    direction: isMobile ? Axis.vertical : Axis.horizontal,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Expanded(
-                        flex: 2,
+                        flex: isMobile ? 0 : 2,
                         child: Column(
                           children: [
                             _buildRealSellerChart(),
                             const SizedBox(height: 25),
-                            _buildStatusGrid(),
+                            _buildStatusGrid(isMobile),
                           ],
                         ),
                       ),
-                      const SizedBox(width: 25),
-                      Expanded(flex: 1, child: _buildReportSection()),
+                      if (!isMobile) const SizedBox(width: 25),
+                      if (isMobile) const SizedBox(height: 25),
+                      Expanded(
+                        flex: isMobile ? 0 : 1, 
+                        child: _buildReportSection()
+                      ),
                     ],
                   ),
                 ],
@@ -179,6 +201,7 @@ class _AdminPageState extends State<AdminPage> {
     List<double> chartData = weeklySales.map<double>((e) => double.parse(e['total'].toString())).toList();
 
     return Container(
+      width: double.infinity,
       padding: const EdgeInsets.all(25),
       decoration: BoxDecoration(
         gradient: const LinearGradient(colors: [primaryRed, Color(0xFFE57373)]),
@@ -206,20 +229,21 @@ class _AdminPageState extends State<AdminPage> {
     );
   }
 
-  Widget _buildStatusGrid() {
-    return Row(
+  Widget _buildStatusGrid(bool isMobile) {
+    return Wrap(
+      spacing: 15,
+      runSpacing: 15,
       children: [
-        _statusBox("Pending", "pending", stats['status_counts']['pending'].toString(), Colors.purple),
-        const SizedBox(width: 15),
-        _statusBox("Preparing", "preparing", stats['status_counts']['preparing'].toString(), Colors.orange),
-        const SizedBox(width: 15),
-        _statusBox("Shipping", "shipping", stats['status_counts']['shipping'].toString(), Colors.blue),
+        _statusBox("Pending", "pending", stats['status_counts']['pending'].toString(), Colors.purple, isMobile),
+        _statusBox("Preparing", "preparing", stats['status_counts']['preparing'].toString(), Colors.orange, isMobile),
+        _statusBox("Shipping", "shipping", stats['status_counts']['shipping'].toString(), Colors.blue, isMobile),
       ],
     );
   }
 
-  Widget _statusBox(String title, String filterKey, String count, Color color) {
-    return Expanded(
+  Widget _statusBox(String title, String filterKey, String count, Color color, bool isMobile) {
+    return SizedBox(
+      width: isMobile ? (MediaQuery.of(context).size.width - 60) / 2 : 150,
       child: InkWell(
         onTap: () => Navigator.push(context, MaterialPageRoute(builder: (c) => ManageOrderPage(initialFilter: filterKey))),
         borderRadius: BorderRadius.circular(25),
@@ -244,6 +268,7 @@ class _AdminPageState extends State<AdminPage> {
 
   Widget _buildReportSection() {
     return Container(
+      width: double.infinity,
       padding: const EdgeInsets.all(25),
       decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(30), boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.02), blurRadius: 10)]),
       child: Column(
@@ -272,30 +297,29 @@ class _AdminPageState extends State<AdminPage> {
     );
   }
 
-  Widget _buildStatCard(String title, String value, IconData icon, Color color) {
-    return Expanded(
-      child: Container(
-        margin: const EdgeInsets.only(right: 15), padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(25)),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            CircleAvatar(backgroundColor: color.withOpacity(0.1), child: Icon(icon, color: color)),
-            const SizedBox(height: 15),
-            Text(title, style: const TextStyle(color: Colors.grey, fontSize: 13)),
-            Text(value, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-          ],
-        ),
+  Widget _buildStatCard(String title, String value, IconData icon, Color color, bool isMobile) {
+    return Container(
+      width: isMobile ? (MediaQuery.of(context).size.width - 60) / 2 : 200,
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(25)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          CircleAvatar(backgroundColor: color.withOpacity(0.1), child: Icon(icon, color: color)),
+          const SizedBox(height: 15),
+          Text(title, style: const TextStyle(color: Colors.grey, fontSize: 13)),
+          Text(value, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+        ],
       ),
     );
   }
 
   Widget _buildHeader() {
-    return  Column(
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text("Admin Dashboard", style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold)),
-        Text("Welcome, Admin  ${widget.adminName} ", style: TextStyle(color: Colors.grey)),
+        const Text("Admin Dashboard", style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold)),
+        Text("Welcome, Admin  ${widget.adminName} ", style: const TextStyle(color: Colors.grey)),
       ],
     );
   }

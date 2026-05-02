@@ -102,25 +102,34 @@ class _ManageMenuPageState extends State<ManageMenuPage> {
   @override
   Widget build(BuildContext context) {
     List filteredMenus = menus.where((m) => int.parse(m['category_id'].toString()) == selectedCatId).toList();
+    
+    // ✅ เช็คขนาดหน้าจอ
+    double screenWidth = MediaQuery.of(context).size.width;
+    bool isMobile = screenWidth < 800;
 
     return Scaffold(
       backgroundColor: bgGrey,
-      body: Row(
+      body: Flex(
+        // ✅ บนมือถือเรียงบนลงล่าง บนคอมเรียงซ้ายไปขวา
+        direction: isMobile ? Axis.vertical : Axis.horizontal,
         children: [
-          const AdminSidebar(currentRoute: 'Menu'),
+          isMobile 
+            ? SizedBox(height: 100, child: AdminSidebar(currentRoute: 'Menu'))
+            : const AdminSidebar(currentRoute: 'Menu'),
+          
           Expanded(
             child: Padding(
-              padding: const EdgeInsets.all(30),
+              padding: EdgeInsets.all(isMobile ? 15 : 30),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text("Menu Management", style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold)),
+                  Text("Menu Management", style: TextStyle(fontSize: isMobile ? 24 : 32, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 30),
                   _buildCategoryList(),
                   const SizedBox(height: 40),
-                  _buildHeader(filteredMenus.length),
+                  _buildHeader(filteredMenus.length, isMobile),
                   const SizedBox(height: 20),
-                  _buildFoodGrid(filteredMenus),
+                  _buildFoodGrid(filteredMenus, screenWidth),
                 ],
               ),
             ),
@@ -157,28 +166,34 @@ class _ManageMenuPageState extends State<ManageMenuPage> {
     );
   }
 
-  Widget _buildHeader(int count) {
+  Widget _buildHeader(int count, bool isMobile) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text("Food Items ($count)", style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+        Text(isMobile ? "Items ($count)" : "Food Items ($count)", style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
         ElevatedButton.icon(
           onPressed: () => _showFoodDialog(null),
           icon: const Icon(Icons.add),
-          label: const Text("เพิ่มเมนูใหม่"),
+          label: Text(isMobile ? "เพิ่ม" : "เพิ่มเมนูใหม่"),
           style: ElevatedButton.styleFrom(backgroundColor: Colors.green, foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15))),
         ),
       ],
     );
   }
 
-  Widget _buildFoodGrid(List filteredMenus) {
+  Widget _buildFoodGrid(List filteredMenus, double screenWidth) {
+    // ✅ คำนวณจำนวนคอลัมน์อัตโนมัติ (Responsive)
+    int crossAxisCount = screenWidth > 1200 ? 4 : (screenWidth > 800 ? 3 : 2);
+
     return Expanded(
       child: isLoading
           ? const Center(child: CircularProgressIndicator(color: primaryRed))
           : GridView.builder(
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 3, crossAxisSpacing: 25, mainAxisSpacing: 25, childAspectRatio: 0.75,
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: crossAxisCount, 
+                crossAxisSpacing: 15, 
+                mainAxisSpacing: 15, 
+                childAspectRatio: 0.72,
               ),
               itemCount: filteredMenus.length,
               itemBuilder: (context, i) => _buildFoodCard(filteredMenus[i]),
@@ -202,20 +217,20 @@ class _ManageMenuPageState extends State<ManageMenuPage> {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.all(15),
+            padding: const EdgeInsets.all(12),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(menu['menu_name'], style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                Text(menu['menu_name'], style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14), maxLines: 1, overflow: TextOverflow.ellipsis),
                 const SizedBox(height: 5),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text("฿${menu['price']}", style: const TextStyle(color: primaryRed, fontWeight: FontWeight.bold, fontSize: 18)),
+                    Text("฿${menu['price']}", style: const TextStyle(color: primaryRed, fontWeight: FontWeight.bold, fontSize: 16)),
                     Row(
                       children: [
                         _circleIconBtn(Icons.edit, Colors.blue, () => _showFoodDialog(menu)),
-                        const SizedBox(width: 8),
+                        const SizedBox(width: 5),
                         _circleIconBtn(Icons.delete_outline, Colors.red, () => _deleteMenu(menu['menu_id'].toString())),
                       ],
                     )
@@ -233,9 +248,9 @@ class _ManageMenuPageState extends State<ManageMenuPage> {
     return InkWell(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.all(8),
+        padding: const EdgeInsets.all(6),
         decoration: BoxDecoration(color: color.withOpacity(0.1), shape: BoxShape.circle),
-        child: Icon(icon, color: color, size: 20),
+        child: Icon(icon, color: color, size: 18),
       ),
     );
   }
@@ -248,50 +263,56 @@ class _ManageMenuPageState extends State<ManageMenuPage> {
 
     showDialog(
       context: context,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setDialogState) => AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
-          title: Text(menu == null ? "เพิ่มเมนูอาหาร" : "แก้ไขเมนูอาหาร"),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                GestureDetector(
-                  onTap: () async {
-                    final XFile? image = await _picker.pickImage(source: ImageSource.gallery);
-                    if (image != null) {
-                      var f = await image.readAsBytes();
-                      setDialogState(() { pickedFile = image; webImage = f; });
-                    }
-                  },
-                  child: Container(
-                    height: 150, width: double.infinity,
-                    decoration: BoxDecoration(color: Colors.grey[200], borderRadius: BorderRadius.circular(20)),
-                    child: webImage != null
-                        ? ClipRRect(borderRadius: BorderRadius.circular(20), child: Image.memory(webImage!, fit: BoxFit.cover))
-                        : (menu != null 
-                            ? Image.network("http://localhost/flutter_project_food/php_api/images/${menu['image']}", fit: BoxFit.cover)
-                            : const Icon(Icons.add_a_photo, size: 50, color: Colors.grey)),
-                  ),
+      builder: (context) {
+        double width = MediaQuery.of(context).size.width;
+        return StatefulBuilder(
+          builder: (context, setDialogState) => AlertDialog(
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+            title: Text(menu == null ? "เพิ่มเมนูอาหาร" : "แก้ไขเมนูอาหาร"),
+            content: SizedBox(
+              width: width > 500 ? 400 : width * 0.9,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    GestureDetector(
+                      onTap: () async {
+                        final XFile? image = await _picker.pickImage(source: ImageSource.gallery);
+                        if (image != null) {
+                          var f = await image.readAsBytes();
+                          setDialogState(() { pickedFile = image; webImage = f; });
+                        }
+                      },
+                      child: Container(
+                        height: 150, width: double.infinity,
+                        decoration: BoxDecoration(color: Colors.grey[200], borderRadius: BorderRadius.circular(20)),
+                        child: webImage != null
+                            ? ClipRRect(borderRadius: BorderRadius.circular(20), child: Image.memory(webImage!, fit: BoxFit.cover))
+                            : (menu != null 
+                                ? Image.network("http://localhost/flutter_project_food/php_api/images/${menu['image']}", fit: BoxFit.cover)
+                                : const Icon(Icons.add_a_photo, size: 50, color: Colors.grey)),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    TextField(controller: nameCtrl, decoration: const InputDecoration(labelText: "ชื่ออาหาร")),
+                    TextField(controller: priceCtrl, decoration: const InputDecoration(labelText: "ราคา"), keyboardType: TextInputType.number),
+                  ],
                 ),
-                const SizedBox(height: 20),
-                TextField(controller: nameCtrl, decoration: const InputDecoration(labelText: "ชื่ออาหาร")),
-                TextField(controller: priceCtrl, decoration: const InputDecoration(labelText: "ราคา"), keyboardType: TextInputType.number),
-              ],
+              ),
             ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(context), child: const Text("ยกเลิก")),
+              ElevatedButton(
+                onPressed: () async {
+                  await _saveMenu(menu?['menu_id'], nameCtrl.text, priceCtrl.text, pickedFile);
+                  if (mounted) Navigator.pop(context);
+                },
+                child: const Text("บันทึกข้อมูล"),
+              ),
+            ],
           ),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(context), child: const Text("ยกเลิก")),
-            ElevatedButton(
-              onPressed: () async {
-                await _saveMenu(menu?['menu_id'], nameCtrl.text, priceCtrl.text, pickedFile);
-                if (mounted) Navigator.pop(context);
-              },
-              child: const Text("บันทึกข้อมูล"),
-            ),
-          ],
-        ),
-      ),
+        );
+      }
     );
   }
 }
