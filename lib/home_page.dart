@@ -176,12 +176,13 @@ class _MenuListPageState extends State<MenuListPage> {
     double screenWidth = MediaQuery.of(context).size.width;
     bool isMobile = screenWidth < 700;
 
-    // คำนวณ Grid ให้ Responsive
     int dynamicCrossAxisCount = isMobile ? 2 : (screenWidth < 1100 ? 4 : 5);
     double dynamicAspectRatio = isMobile ? 0.68 : 0.75;
 
     return Scaffold(
       backgroundColor: const Color(0xFFFBFBFB),
+      // ✅ จุดสำคัญที่ทำให้ Bottom Nav ลอยอยู่เหนือ Scroll
+      extendBody: true, 
       appBar: AppBar(
         backgroundColor: appMainColor,
         elevation: 4,
@@ -196,7 +197,6 @@ class _MenuListPageState extends State<MenuListPage> {
           ],
         ),
         actions: [
-          // ช่องค้นหาแบบปรับขนาดได้
           if (!isMobile)
             Container(
               width: 250, 
@@ -217,36 +217,39 @@ class _MenuListPageState extends State<MenuListPage> {
               ),
             ),
           
-          // ปุ่มไอคอนสไตล์วงกลมมินิมอลตามรูปตัวอย่าง
-          _topCircleBtn(
-            icon: Icons.shopping_basket_outlined,
-            badge: cart.length,
-            onTap: () async {
-              await Navigator.push(context, MaterialPageRoute(builder: (c) => CartPage(
-                cartItems: cart, 
-                userId: widget.userId,    
-                userName: widget.userName, 
-              )));
-              setState(() {});
-            },
-          ),
-          _topCircleBtn(
-            icon: Icons.history,
-            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (c) => HistoryPage(userId: widget.userId))),
-          ),
-          _topCircleBtn(
-            icon: Icons.logout,
-            onTap: () => Navigator.pushReplacement(context, MaterialPageRoute(builder: (c) => const LoginPage())),
-          ),
-          const SizedBox(width: 10),
+          // ✅ บนคอม (ไม่ใช่มือถือ) ให้แสดงปุ่มด้านบนปกติ
+          if (!isMobile) ...[
+            _topCircleBtn(
+              icon: Icons.shopping_basket_outlined,
+              badge: cart.length,
+              onTap: () async {
+                await Navigator.push(context, MaterialPageRoute(builder: (c) => CartPage(
+                  cartItems: cart, userId: widget.userId, userName: widget.userName, 
+                )));
+                setState(() {});
+              },
+            ),
+            _topCircleBtn(
+              icon: Icons.history,
+              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (c) => HistoryPage(userId: widget.userId))),
+            ),
+            _topCircleBtn(
+              icon: Icons.logout,
+              onTap: () => Navigator.pushReplacement(context, MaterialPageRoute(builder: (c) => const LoginPage())),
+            ),
+            const SizedBox(width: 10),
+          ]
         ],
       ),
+
+      // ✅ Navbar แคปซูลด้านล่าง โชว์เฉพาะในมือถือ
+      bottomNavigationBar: isMobile ? _buildFloatingBottomBar() : null,
+
       body: isLoading 
         ? const Center(child: CircularProgressIndicator(color: appMainColor)) 
         : CustomScrollView(
             controller: _scrollController,
             slivers: [
-              // ช่องค้นหาเฉพาะในมือถือ
               if (isMobile)
                 SliverToBoxAdapter(
                   child: Padding(
@@ -308,13 +311,20 @@ class _MenuListPageState extends State<MenuListPage> {
                   ],
                 ),
               ),
+              
+              // ✅ แก้ไข Sticky Header: เพิ่มเงาด้านล่างเพื่อให้แบ่งแยกกับรายการอาหารที่เลื่อนผ่านได้ชัดเจนขึ้น
               SliverPersistentHeader(
                 pinned: true,
                 delegate: _StickyCategoryDelegate(
                   minHeight: isMobile ? 110 : 140,
                   maxHeight: isMobile ? 110 : 140,
                   child: Container(
-                    color: const Color(0xFFFBFBFB),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFBFBFB),
+                      boxShadow: [
+                        BoxShadow(color: Colors.black.withOpacity(0.03), offset: const Offset(0, 4), blurRadius: 4)
+                      ]
+                    ),
                     padding: const EdgeInsets.symmetric(vertical: 10),
                     child: SingleChildScrollView(
                       scrollDirection: Axis.horizontal,
@@ -359,6 +369,7 @@ class _MenuListPageState extends State<MenuListPage> {
                   ),
                 ),
               ),
+              
               SliverToBoxAdapter(
                 child: Column(
                   children: [
@@ -403,7 +414,8 @@ class _MenuListPageState extends State<MenuListPage> {
                         ],
                       );
                     }).toList(),
-                    const SizedBox(height: 50),
+                    // ✅ เพิ่มพื้นที่ด้านล่างสุดของรายการอาหาร เพื่อไม่ให้โดนเมนูล่างบัง
+                    SizedBox(height: isMobile ? 100 : 50),
                   ],
                 ),
               ),
@@ -412,17 +424,88 @@ class _MenuListPageState extends State<MenuListPage> {
     );
   }
 
-  // Widget ปุ่มวงกลมบน Navbar สไตล์ที่อยากได้
+  // ✅ Widget แถบเมนูลอยแบบแคปซูล (Floating Bottom Bar)
+  Widget _buildFloatingBottomBar() {
+    return Container(
+      margin: const EdgeInsets.only(left: 20, right: 20, bottom: 20),
+      height: 70,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(35),
+        boxShadow: [
+          BoxShadow(color: Colors.black.withOpacity(0.15), blurRadius: 20, offset: const Offset(0, 5))
+        ],
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+        children: [
+          // ปุ่ม Home (หน้าปัจจุบัน)
+          _bottomIcon(Icons.home_rounded, true, 0, () {}),
+          // ปุ่มตะกร้า
+          _bottomIcon(Icons.shopping_basket_outlined, false, cart.length, () async {
+            await Navigator.push(context, MaterialPageRoute(builder: (c) => CartPage(
+              cartItems: cart, userId: widget.userId, userName: widget.userName,
+            )));
+            setState(() {});
+          }),
+          // ปุ่มประวัติ
+          _bottomIcon(Icons.receipt_long_rounded, false, 0, () {
+            Navigator.push(context, MaterialPageRoute(builder: (c) => HistoryPage(userId: widget.userId)));
+          }),
+          // ปุ่มออกจากระบบ
+          _bottomIcon(Icons.logout_rounded, false, 0, () {
+            Navigator.pushReplacement(context, MaterialPageRoute(builder: (c) => const LoginPage()));
+          }),
+        ],
+      ),
+    );
+  }
+
+  // ✅ ปุ่มไอคอนแต่ละปุ่มในแคปซูล
+  Widget _bottomIcon(IconData icon, bool isActive, int badge, VoidCallback onTap) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: isActive ? appMainColor : Colors.transparent,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              icon, 
+              color: isActive ? Colors.white : Colors.grey.shade600, 
+              size: 28
+            ),
+          ),
+          if (badge > 0)
+            Positioned(
+              top: 0, right: 0,
+              child: Container(
+                padding: const EdgeInsets.all(5),
+                decoration: BoxDecoration(
+                  color: Colors.orange, 
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Colors.white, width: 1.5)
+                ),
+                child: Text("$badge", style: const TextStyle(fontSize: 10, color: Colors.white, fontWeight: FontWeight.bold)),
+              ),
+            )
+        ],
+      ),
+    );
+  }
+
   Widget _topCircleBtn({required IconData icon, int badge = 0, required VoidCallback onTap}) {
     return GestureDetector(
       onTap: onTap,
       child: Container(
         margin: const EdgeInsets.symmetric(horizontal: 5),
         padding: const EdgeInsets.all(8),
-        decoration: BoxDecoration(
-          color: Colors.white.withOpacity(0.2),
-          shape: BoxShape.circle,
-        ),
+        decoration: BoxDecoration(color: Colors.white.withOpacity(0.2), shape: BoxShape.circle),
         child: Stack(
           alignment: Alignment.center,
           children: [

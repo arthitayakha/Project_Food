@@ -11,6 +11,7 @@ class AdminPage extends StatefulWidget {
   @override
   State<AdminPage> createState() => _AdminPageState();
 }
+
 class _AdminPageState extends State<AdminPage> {
   static const Color primaryRed = Color(0xFFD32F2F);
   static const Color bgGrey = Color(0xFFF8F9FA);
@@ -52,7 +53,6 @@ class _AdminPageState extends State<AdminPage> {
     }
   }
 
-
   Future<void> generateReport(String type, String title) async {
     showDialog(
       context: context,
@@ -92,24 +92,64 @@ class _AdminPageState extends State<AdminPage> {
                 itemBuilder: (ctx, i) {
                   final item = data[i];
                   if (type == 'order_summary') {
-                    return ListTile(
-                      leading: const CircleAvatar(backgroundColor: bgGrey, child: Icon(Icons.date_range, color: Colors.blue)),
-                      title: Text("วันที่: ${item['order_date'] ?? '-'}"), 
-                      subtitle: Text("จำนวน: ${item['qty']} ออเดอร์"), 
-                      trailing: Text("฿${item['total']}", style: const TextStyle(color: Colors.green, fontWeight: FontWeight.bold, fontSize: 16)),
+                    return Container(
+                      margin: const EdgeInsets.only(bottom: 10),
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(color: bgGrey, borderRadius: BorderRadius.circular(15)),
+                      child: Row(
+                        children: [
+                          const CircleAvatar(backgroundColor: Colors.white, child: Icon(Icons.date_range, color: Colors.blue)),
+                          const SizedBox(width: 15),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text("วันที่: ${item['order_date'] ?? '-'}", style: const TextStyle(fontWeight: FontWeight.bold)),
+                                Text("จำนวน: ${item['qty']} ออเดอร์", style: const TextStyle(color: Colors.grey, fontSize: 13)),
+                              ],
+                            ),
+                          ),
+                          Text("฿${item['total']}", style: const TextStyle(color: Colors.green, fontWeight: FontWeight.bold, fontSize: 16)),
+                        ],
+                      ),
                     );
                   } else if (type == 'top_seller') {
-                    return ListTile(
-                      leading: CircleAvatar(backgroundColor: Colors.orange.withOpacity(0.2), child: Text("${i+1}", style: const TextStyle(color: Colors.orange, fontWeight: FontWeight.bold))),
-                      title: Text("${item['menu_name']}", style: const TextStyle(fontWeight: FontWeight.bold)), 
-                      trailing: Text("ขายได้ ${item['total_qty']} ชิ้น", style: const TextStyle(color: Colors.grey)),
+                    return Container(
+                      margin: const EdgeInsets.only(bottom: 10),
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(color: bgGrey, borderRadius: BorderRadius.circular(15)),
+                      child: Row(
+                        children: [
+                          CircleAvatar(backgroundColor: Colors.orange.withOpacity(0.2), child: Text("${i+1}", style: const TextStyle(color: Colors.orange, fontWeight: FontWeight.bold))),
+                          const SizedBox(width: 15),
+                          Expanded(
+                            child: Text("${item['menu_name']}", style: const TextStyle(fontWeight: FontWeight.bold)),
+                          ),
+                          Text("ขายได้ ${item['total_qty']} ชิ้น", style: const TextStyle(color: Colors.grey, fontSize: 13)),
+                        ],
+                      ),
                     );
                   } else {
-                    return ListTile(
-                      leading: const CircleAvatar(backgroundColor: bgGrey, child: Icon(Icons.person, color: Colors.purple)),
-                      title: Text("ลูกค้า: ${item['name']}", style: const TextStyle(fontWeight: FontWeight.bold)), 
-                      subtitle: Text("เมนูโปรด: ${item['menu_name']}"), 
-                      trailing: Text("สั่ง ${item['buy_count']} ครั้ง", style: const TextStyle(color: primaryRed, fontWeight: FontWeight.bold)),
+                    return Container(
+                      margin: const EdgeInsets.only(bottom: 10),
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(color: bgGrey, borderRadius: BorderRadius.circular(15)),
+                      child: Row(
+                        children: [
+                          const CircleAvatar(backgroundColor: Colors.white, child: Icon(Icons.person, color: Colors.purple)),
+                          const SizedBox(width: 15),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text("ลูกค้า: ${item['name']}", style: const TextStyle(fontWeight: FontWeight.bold)),
+                                Text("เมนูโปรด: ${item['menu_name']}", style: const TextStyle(color: Colors.grey, fontSize: 13)),
+                              ],
+                            ),
+                          ),
+                          Text("สั่ง ${item['buy_count']} ครั้ง", style: const TextStyle(color: primaryRed, fontWeight: FontWeight.bold, fontSize: 14)),
+                        ],
+                      ),
                     );
                   }
                 }
@@ -127,19 +167,16 @@ class _AdminPageState extends State<AdminPage> {
 
   @override
   Widget build(BuildContext context) {
-    // ✅ เช็คขนาดหน้าจอ
     double screenWidth = MediaQuery.of(context).size.width;
     bool isMobile = screenWidth < 800;
 
     return Scaffold(
       backgroundColor: bgGrey,
       body: Flex(
-        // ✅ ถ้ามือถือให้เรียงบนลงล่าง ถ้าคอมให้เรียงซ้ายไปขวา
         direction: isMobile ? Axis.vertical : Axis.horizontal,
         children: [
-          // ส่วน Sidebar
           isMobile 
-            ? Container(height: 100, child: AdminSidebar(currentRoute: 'Dashboard', adminName: widget.adminName))
+            ? SizedBox(height: 100, child: AdminSidebar(currentRoute: 'Dashboard', adminName: widget.adminName))
             : AdminSidebar(currentRoute: 'Dashboard', adminName: widget.adminName),
           
           Expanded(
@@ -151,7 +188,6 @@ class _AdminPageState extends State<AdminPage> {
                   _buildHeader(),
                   const SizedBox(height: 30),
                   
-                  // ✅ ส่วน Stat Cards: ใช้ Wrap แทน Row เพื่อไม่ให้ล้นออกนอกจอ
                   Wrap(
                     spacing: 15,
                     runSpacing: 15,
@@ -165,7 +201,6 @@ class _AdminPageState extends State<AdminPage> {
 
                   const SizedBox(height: 30),
                   
-                  // ✅ เนื้อหาหลัก: บนคอม Row, บนมือถือ Column
                   Flex(
                     direction: isMobile ? Axis.vertical : Axis.horizontal,
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -287,12 +322,25 @@ class _AdminPageState extends State<AdminPage> {
   Widget _reportButton(String title, IconData icon, Color color, String reportType) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
-      child: ListTile(
+      child: InkWell(
         onTap: () => generateReport(reportType, title),
-        leading: CircleAvatar(backgroundColor: color.withOpacity(0.1), child: Icon(icon, color: color, size: 20)),
-        title: Text(title, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
-        tileColor: bgGrey,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+        borderRadius: BorderRadius.circular(15),
+        child: Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: bgGrey,
+            borderRadius: BorderRadius.circular(15),
+          ),
+          child: Row(
+            children: [
+              CircleAvatar(backgroundColor: color.withOpacity(0.1), child: Icon(icon, color: color, size: 20)),
+              const SizedBox(width: 15),
+              Expanded(
+                child: Text(title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

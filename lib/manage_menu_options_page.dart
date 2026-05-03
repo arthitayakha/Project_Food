@@ -114,24 +114,24 @@ class _ManageMenuOptionsPageState extends State<ManageMenuOptionsPage> {
 
     return Scaffold(
       backgroundColor: bgGrey,
-      // เพิ่ม Drawer สำหรับ Sidebar ในมือถือ
-      drawer: isMobile ? const Drawer(child: AdminSidebar(currentRoute: 'MenuOptions')) : null,
-      appBar: isMobile ? AppBar(
-        title: const Text("จัดการ Option เมนู", style: TextStyle(color: Colors.black87, fontWeight: FontWeight.bold)),
-        backgroundColor: Colors.white,
-        elevation: 0,
-        iconTheme: const IconThemeData(color: Colors.black87),
-      ) : null,
+      // 1. Remove the drawer and appBar
       body: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (!isMobile) const AdminSidebar(currentRoute: 'MenuOptions'), 
+          // 2. Always render AdminSidebar. It handles showing the button on mobile or the full sidebar on desktop.
+          const AdminSidebar(currentRoute: 'MenuOptions'), 
           
-          // สลับ Layout ตามขนาดหน้าจอ
           Expanded(
             child: Flex(
               direction: isMobile ? Axis.vertical : Axis.horizontal,
               children: [
-                // ส่วนเลือกเมนู
+                // 3. Optional: Add a title area for mobile since we removed the AppBar
+                if (isMobile)
+                  const Padding(
+                    padding: EdgeInsets.fromLTRB(20, 20, 20, 10),
+                    child: Text("จัดการ Option เมนู", style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Colors.black87)),
+                  ),
+                  
                 Container(
                   width: isMobile ? double.infinity : 350,
                   height: isMobile ? 250 : double.infinity,
@@ -162,7 +162,6 @@ class _ManageMenuOptionsPageState extends State<ManageMenuOptionsPage> {
                   ),
                 ),
 
-                // ส่วนตั้งค่า Option
                 Expanded(
                   child: selectedMenuId == null 
                     ? _buildEmptyState()
@@ -171,7 +170,6 @@ class _ManageMenuOptionsPageState extends State<ManageMenuOptionsPage> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            // หัวข้อหน้า
                             isMobile 
                             ? Column(
                                 children: [
